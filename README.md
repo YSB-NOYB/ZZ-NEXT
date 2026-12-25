@@ -2,7 +2,7 @@
 
 zz 转接层在 **Minecraft 26.3 / NeoForge** 上的移植版，基于 NTM NEXT 26.3。modid `hbmzz_zz`，版本 `0.1.0+mc26.3`。
 
-定位（总监 2026-12-25）：**作为 ZZCORE-NEXT（zz-core 的 26.3 移植）的前置依赖**。zz-core 移植版到位前，本 mod 只带四接缝契约镜像，不引 rbmk-sim、不带任何内核数值——内核适配器在 ZZCORE-NEXT 接线步落地。
+定位（总监 2026-12-25）：**作为 ZZCORE-NEXT（zz-core 的 26.3 移植）的前置依赖**。zz 系列不依赖 rbmkmod、不引任何内核 jar；zz-core 以外部 jar 接线，内核跑在外部接线程序里，经 ZZKernelBridge 契约接进 ZZ 主 mod，玩家在游戏内注册的方块电脑/平板终端玩 zzcore。本 mod 只带四接缝契约镜像、不带任何内核数值。
 
 ## 职责边界
 

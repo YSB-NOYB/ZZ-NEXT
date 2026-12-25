@@ -65,8 +65,8 @@ public final class ZZAdapter {
 
     /**
      * The kernel seam this adapter exposes to block-side code. v1 is a
-     * typed window only — the concrete bridge (wrapping the rbmk-sim
-     * kernel) is supplied with ZZCORE-NEXT, never invented here.
+     * typed window only — the concrete bridge (zz-core wired in as an
+     * external jar) is supplied by the wiring program, never invented here.
      *
      * @throws IllegalArgumentException when the bridge is null
      */

@@ -16,8 +16,8 @@ package com.hbmzz.zznext.kernel;
  * 没有任何数值常量、tick 长度或默认参数；查询面（时钟）在 {@link ZZKernelClock}，
  * 分开放是为了命令侧和时钟侧可以各自独立打桩。
  *
- * <p>当前是纯接口骨架：ZZCORE-NEXT（zz-core 的 26.3 移植）到位后，真实实现
- * （包 rbmk-sim 内核）在接线步落地；在此之前测试用桩，本层只定义"会话要什么"。
+ * <p>当前是纯接口骨架：zz-core 以外部 jar 接线，真实实现由外部接线程序
+ * 经本契约接进来；在此之前测试用桩，本层只定义"会话要什么"。
  */
 public interface ZZKernelBridge {
 
