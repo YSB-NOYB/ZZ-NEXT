@@ -41,9 +41,15 @@ dependencies {
     compileOnly("com.hbm:ntm-next-neoforge:1.1.0+mc26.3") {
         isTransitive = false
     }
+    // ZZCORE-NEXT：zz-core 冻结线 4ee7e67 的 26.3 移植，外部 jar 接线（同 JVM
+    // 直接 API，总监 2026-12-25）。compileOnly——运行时由外部接线程序放入类路径，
+    // 本 mod 不打包它（纯 Java 库，非 mod 依赖，声明 mod 依赖会被 Forge 拒载）。
+    compileOnly(files("../ZZCORE-NEXT/build/libs/zzcore-next-0.1.0+mc26.3.jar"))
     // 测试：四接缝镜像的纯 Java 单测（不碰 Minecraft 类，headless 跑）。
     testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    // 接线测试需要 zzcore-next 真 jar（StubKernel 之外验证契约对接）
+    testImplementation(files("../ZZCORE-NEXT/build/libs/zzcore-next-0.1.0+mc26.3.jar"))
 }
 
 tasks.test {
