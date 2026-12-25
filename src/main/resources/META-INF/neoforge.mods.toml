@@ -1,0 +1,24 @@
+modLoader = "javafml"
+loaderVersion = "[0,)"
+license = "GPL-3.0-only"
+
+[[mods]]
+modId = "hbmzz_zz"
+version = "${file.jarVersion}"
+displayName = "ZZ-NEXT"
+authors = "Yang Sibo (ysb-discowave)"
+description = "zz adapter seam ported to Minecraft 26.3 NeoForge; prerequisite for ZZCORE-NEXT."
+
+[[dependencies.hbmzz_zz]]
+modId = "minecraft"
+type = "required"
+versionRange = "[26.3,26.4)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.hbmzz_zz]]
+modId = "neoforge"
+type = "required"
+versionRange = "[26.3.0.119,)"
+ordering = "NONE"
+side = "BOTH"
