@@ -29,6 +29,11 @@ import java.util.Set;
  *       且路径上除 core 外必须全空气。</li>
  * </ul>
  *
+ * <p><b>维护通道（{@link FacilityDepartment#MAINTENANCE}）</b>：
+ * 南北/东西主通道 + DFC 环廊用警示地坪标出，y=1..2 净空由守卫强制保证；
+ * 环廊外侧走管线桥架，四角踏步上到 y=3 钢格栅检修平台，可贴近 y=4
+ * 五件套读数维护，但不侵入四条 y=4 光束通道。
+ *
  * <p>THIN ON PURPOSE：本类只描述"哪个相对坐标放哪个方块、朝哪"，
  * <b>不触碰任何未裁定会话数值</b>（DFC 基线数、scram 发射时序、
  * OpeningSequence.SkipPolicy、tick 步长一概不在此处）。坐标与房间尺寸是
@@ -82,6 +87,7 @@ public final class CoreFacilityLayout {
         addControlRoom(out);
         addPumps(out);
         addBackupPower(out);
+        addMaintenance(out);
         return validate(out);
     }
 
@@ -161,22 +167,29 @@ public final class CoreFacilityLayout {
 
     /** 围护：四区地坪 + 四角高柱 + 顶灯（纯建筑，不承载会话语义）。 */
     private static void addShell(List<FacilityBlock> out) {
+        Set<String> floor = maintenanceFloor();
         // 中央 DFC 厅 + 南侧开场区
         for (int x = -7; x <= 7; x++) {
             for (int z = -15; z <= 7; z++) {
-                out.add(ntm(FacilityDepartment.SHELL, x, 0, z, "concrete_ext_machine", null));
+                String mat = floor.contains(x + "," + z)
+                        ? "concrete_ext_hazard" : "concrete_ext_machine";
+                out.add(ntm(FacilityDepartment.SHELL, x, 0, z, mat, null));
             }
         }
         // 西侧控制室
         for (int x = -15; x <= -8; x++) {
             for (int z = -7; z <= 7; z++) {
-                out.add(ntm(FacilityDepartment.SHELL, x, 0, z, "concrete_smooth", null));
+                String mat = floor.contains(x + "," + z)
+                        ? "concrete_ext_hazard" : "concrete_smooth";
+                out.add(ntm(FacilityDepartment.SHELL, x, 0, z, mat, null));
             }
         }
         // 东侧泵房与备电间
         for (int x = 8; x <= 15; x++) {
             for (int z = -7; z <= 7; z++) {
-                out.add(ntm(FacilityDepartment.SHELL, x, 0, z, "concrete_ext_machine_stripe", null));
+                String mat = floor.contains(x + "," + z)
+                        ? "concrete_ext_hazard" : "concrete_ext_machine_stripe";
+                out.add(ntm(FacilityDepartment.SHELL, x, 0, z, mat, null));
             }
         }
         // DFC 厅四角支撑柱（不进光束通道）
@@ -196,6 +209,132 @@ public final class CoreFacilityLayout {
         out.add(ntm(FacilityDepartment.SHELL, 6, 5, -12, "reinforced_lamp", null));
         out.add(ntm(FacilityDepartment.SHELL, -12, 5, 0, "reinforced_lamp", null));
         out.add(ntm(FacilityDepartment.SHELL, 12, 5, 0, "reinforced_lamp", null));
+    }
+
+    // ------------------------------------------------------------- 维护通道
+
+    /**
+     * 维护通道床（y=0，"x,z"）：南北主轴贯穿开场区与 DFC 厅，东西主轴连通
+     * 控制室与泵房，DFC 环廊绕五件套，另加开场设备前、备电接入两条支带。
+     * 地坪在 {@link #addShell} 中染成警示色，不另占一层方块。
+     */
+    public static Set<String> maintenanceFloor() {
+        Set<String> bed = new HashSet<String>();
+        // 南北主轴 x=0
+        for (int z = -14; z <= 6; z++) {
+            bed.add("0," + z);
+        }
+        // 东西主轴 z=0
+        for (int x = -14; x <= 14; x++) {
+            bed.add(x + ",0");
+        }
+        // DFC 环廊
+        for (int i = -5; i <= 5; i++) {
+            bed.add("-5," + i);
+            bed.add("5," + i);
+            bed.add(i + ",-5");
+            bed.add(i + ",5");
+        }
+        // 开场区设备前检修带
+        for (int x = -3; x <= 3; x++) {
+            bed.add(x + ",-10");
+        }
+        // 控制室 / 泵房纵向接入带
+        for (int z = -6; z <= 6; z++) {
+            bed.add("-10," + z);
+            bed.add("10," + z);
+        }
+        // 备电间前检修带
+        for (int x = 8; x <= 12; x++) {
+            bed.add(x + ",6");
+        }
+        return Collections.unmodifiableSet(bed);
+    }
+
+    /**
+     * 维护通行净空（"x,z"）：这些坐标的 y=1 与 y=2 必须全空，
+     * 保证玩家能从开场终端一路走到控制室、泵房与 DFC 五件套四周。
+     * 跳过设备占格的开场残骸/终端、控制室终端与泵房 x=10,z=0 的 fluid_switch。
+     */
+    public static Set<String> maintenanceClearance() {
+        Set<String> clear = new HashSet<String>();
+        for (int z = -9; z <= 6; z++) {
+            clear.add("0," + z);
+        }
+        // 东端止于 x=9：x=10,z=0 是泵房 fluid_switch（设备点，通路绕行）
+        for (int x = -11; x <= 9; x++) {
+            clear.add(x + ",0");
+        }
+        for (int i = -5; i <= 5; i++) {
+            clear.add("-5," + i);
+            clear.add("5," + i);
+            clear.add(i + ",-5");
+            clear.add(i + ",5");
+        }
+        for (int x = 8; x <= 12; x++) {
+            clear.add(x + ",6");
+        }
+        return Collections.unmodifiableSet(clear);
+    }
+
+    /**
+     * 维护通道实体：入口门框立柱、环廊外侧管线桥架、四角踏步与 y=3
+     * 钢格栅检修平台、通道顶灯、平台旁检修读数点。全在 MAINTENANCE 部门，
+     * 不触碰四条 y=4 光束通道，也不引入任何会话语义。
+     */
+    private static void addMaintenance(List<FacilityBlock> out) {
+        FacilityDepartment d = FacilityDepartment.MAINTENANCE;
+
+        // 1) 入口门框立柱（y=1..3，位于通道两侧，不占净空）
+        int[][] gates = {{-2, -9}, {2, -9}, {-2, -7}, {2, -7},
+                {-9, -1}, {-9, 1}, {9, -1}, {9, 1}};
+        for (int[] g : gates) {
+            for (int y = 1; y <= 3; y++) {
+                out.add(ntm(d, g[0], y, g[1], "concrete_pillar", null));
+            }
+        }
+
+        // 2) 环廊外侧管线桥架（y=1，z=0 / x=0 处断开，不挡主通道）
+        String[] pipes = {"deco_pipe_framed", "deco_pipe_framed_green",
+                "deco_pipe_framed_red", "deco_pipe_framed_marked"};
+        int k = 0;
+        for (int i : new int[]{-4, -3, -2, -1, 1, 2, 3, 4}) {
+            out.add(ntm(d, -6, 1, i, pipes[k++ % 2], null));
+            out.add(ntm(d, 6, 1, i, pipes[2 + (k++ % 2)], null));
+            out.add(ntm(d, i, 1, -6, pipes[(k++) % 2], null));
+            out.add(ntm(d, i, 1, 6, pipes[2 + (k++ % 2)], null));
+        }
+
+        // 3) y=3 钢格栅检修平台：环绕五件套外侧，不侵入 y=4 光束
+        for (int i = -4; i <= 4; i++) {
+            out.add(ntm(d, -6, 3, i, "block_steel", null));
+            out.add(ntm(d, 6, 3, i, "block_steel", null));
+            out.add(ntm(d, i, 3, -6, "block_steel", null));
+            out.add(ntm(d, i, 3, 6, "block_steel", null));
+        }
+
+        // 4) 四角防滑踏步：y=1 → y=2 → y=3 上检修平台
+        int[][] stairs = {{-6, -5}, {6, -5}, {-6, 5}, {6, 5}};
+        for (int[] s : stairs) {
+            for (int y = 1; y <= 3; y++) {
+                out.add(ntm(d, s[0], y, s[1], "concrete_ext_hazard", null));
+            }
+        }
+
+        // 5) 通道顶灯（y=5，不挡 y=4 光束）
+        int[][] lights = {{0, -9}, {0, -5}, {0, 0}, {0, 5},
+                {-5, 0}, {5, 0}, {-5, -5}, {5, 5}, {-10, 0}, {10, 0}};
+        for (int i = 0; i < lights.length; i++) {
+            String lamp = i % 3 == 0 ? "reinforced_lamp"
+                    : (i % 3 == 1 ? "lamp_tritium_blue" : "lamp_tritium_green");
+            out.add(ntm(d, lights[i][0], 5, lights[i][1], lamp, null));
+        }
+
+        // 6) 平台旁检修读数点（y=4，站在 y=3 平台可读）
+        out.add(ntm(d, -6, 4, -2, "rbmk_gauge", null));
+        out.add(ntm(d, 6, 4, 2, "rbmk_indicator", null));
+        out.add(ntm(d, -2, 4, 6, "rbmk_gauge", null));
+        out.add(ntm(d, 2, 4, -6, "rbmk_indicator", null));
     }
 
     private static FacilityBlock ntm(FacilityDepartment dept, int dx, int dy, int dz,
@@ -256,6 +395,26 @@ public final class CoreFacilityLayout {
         for (String p : beamPath) {
             if (positions.contains(p)) {
                 throw new IllegalArgumentException("DFC beam path obstructed at " + p);
+            }
+        }
+        // 维护通道床：y=0 不得缺格（地坪材质由 addShell 按床集合着色）
+        List<String> missingFloor = new ArrayList<String>();
+        for (String p : maintenanceFloor()) {
+            if (!positions.contains(p.replace(",", ",0,"))) {
+                missingFloor.add(p);
+            }
+        }
+        if (!missingFloor.isEmpty()) {
+            throw new IllegalArgumentException("maintenance floor missing " + missingFloor.size()
+                    + " cells: " + missingFloor);
+        }
+        // 维护通行净空：主通道与环廊中心线 y=1..2 必须全空
+        for (String p : maintenanceClearance()) {
+            for (int y = 1; y <= 2; y++) {
+                if (positions.contains(p.replace(",", "," + y + ","))) {
+                    throw new IllegalArgumentException(
+                            "maintenance clearance obstructed at " + p + " y=" + y);
+                }
             }
         }
         return Collections.unmodifiableList(new ArrayList<FacilityBlock>(blocks));

@@ -14,6 +14,7 @@ package com.hbmzz.zznext.facility;
  *   <li>{@link #CONTROL_ROOM} — 控制室：{@code control.room.nodes} 的节点；</li>
  *   <li>{@link #PUMPS} — 主/辅泵（对应 mainpump / auxpump）；</li>
  *   <li>{@link #BACKUP_POWER} — 备电与配电切换；</li>
+ *   <li>{@link #MAINTENANCE} — 维护通道：主通道、环廊、DFC 检修平台与管线照明；</li>
  *   <li>{@link #SHELL} — 围护、地坪、照明（纯建筑，不承载会话语义）。</li>
  * </ul>
  *
@@ -26,5 +27,6 @@ public enum FacilityDepartment {
     CONTROL_ROOM,
     PUMPS,
     BACKUP_POWER,
+    MAINTENANCE,
     SHELL
 }
