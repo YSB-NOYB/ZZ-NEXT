@@ -1,0 +1,20 @@
+# ZZ-NEXT 会话与转接配置（格式与 TerminalSessionTest.CONFIG 一致：key = v1, v2）
+#
+# 会话三键（zz-core ConfigSource 消费）：
+#   control.room.nodes   主控台节点列表（甩负荷顺序 = 从右往左 LIFO）
+#   power.load.priority  负荷优先级（甩负荷从右往左切，恢复 LIFO 回电）
+#   opening.script       开场脚本拍序（EXPLOSION_SFX / COVERUP_MESSAGE / DFC_FORCED_START）
+#
+# 转接两键（ZZ-NEXT 消费）：
+#   zz.event.sinks       事件 sink 名列表（LoggingSink 占位）
+#   zz.command.targets   命令目标名列表（LoggingHandler 占位）
+#
+# 终端 tick 步长（沿用冻结线口径，数值不变）：
+zz.session.tick.seconds = 0.05
+
+control.room.nodes = 主控台, DFC-A, 堆芯监控
+power.load.priority = 冷却主泵, 仪控, 照明
+opening.script = EXPLOSION_SFX, COVERUP_MESSAGE, DFC_FORCED_START
+
+zz.event.sinks = logging
+zz.command.targets = logging

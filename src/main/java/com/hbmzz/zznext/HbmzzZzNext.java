@@ -4,14 +4,18 @@
 
 package com.hbmzz.zznext;
 
+import com.hbmzz.zzcorenext.config.ConfigSource;
+import com.hbmzz.zznext.client.ZzClient;
 import com.hbmzz.zznext.config.ZZConfigKeys;
 import com.hbmzz.zznext.config.ZZConfigLoaders;
 import com.hbmzz.zznext.config.ZZConfigSource;
 import com.hbmzz.zznext.kernel.CommandPort;
 import com.hbmzz.zznext.kernel.SessionEventFan;
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -55,6 +59,9 @@ public class HbmzzZzNext {
     public static SessionEventFan events;
     public static CommandPort commands;
 
+    /** 会话配置（含 zzcore 三键 + zz 转接两键 + tick 键）；缺会话配置时为 null。 */
+    private static ConfigSource sessionConfig;
+
     public HbmzzZzNext(IEventBus modBus, ModContainer container) {
         LOGGER.info("ZZ-NEXT loaded on MC 26.3 / NeoForge: adapter seam between zz blocks and zz-core logic");
 
@@ -69,6 +76,39 @@ public class HbmzzZzNext {
         LOGGER.info("ZZ-NEXT wiring: {} event sink(s), {} command target(s)",
                 ZZConfigLoaders.eventSinks(cfg).size(),
                 ZZConfigLoaders.commandTargets(cfg).size());
+
+        // 会话配置（可选）：三会话键 + tick 键在位时合并成 zz-core ConfigSource，
+        // 客户端启动接线用；缺了不硬失败（纯转接层仍可跑），终端界面等接线步补。
+        sessionConfig = loadSessionConfig(cfg);
+
+        // 客户端：终端内容注册 + 会话运行时 + tick 驱动（构造期即可——注册走
+        // modBus，不依赖客户端资源）。dist 判断用加载器环境事实，不猜。
+        if (FMLEnvironment.getDist() == Dist.CLIENT) {
+            ZzClient.setup(modBus, container, cfg, sessionConfig);
+        }
+    }
+
+    /** 合并会话配置：zzcore 三键（zz-core ConfigSource 解析）+ zz 两键 + tick 键。 */
+    private static ConfigSource loadSessionConfig(ZZConfigSource zzCfg) {
+        String text = "";
+        for (String key : new String[]{
+                com.hbmzz.zzcorenext.config.ConfigKeys.CONTROL_ROOM_NODES,
+                com.hbmzz.zzcorenext.config.ConfigKeys.LOAD_PRIORITY,
+                com.hbmzz.zzcorenext.config.ConfigKeys.OPENING_SCRIPT,
+                ZzClient.TICK_KEY,
+                ZZConfigKeys.EVENT_SINKS,
+                ZZConfigKeys.COMMAND_TARGETS}) {
+            if (zzCfg.has(key)) {
+                if (!text.isEmpty()) {
+                    text += "\n";
+                }
+                text += key + " = " + String.join(", ", zzCfg.require(key));
+            }
+        }
+        if (text.isEmpty()) {
+            return null;
+        }
+        return ConfigSource.parse(text);
     }
 
     private static ZZConfigSource loadConfig(Path config) {
