@@ -9,6 +9,11 @@
 #   zz.event.sinks       事件 sink 名列表（LoggingSink 占位）
 #   zz.command.targets   命令目标名列表（LoggingHandler 占位）
 #
+# 核心区设施地形放置原点（可选）：
+#   zz.facility.origin = x, y, z   有此键时服务端首次 tick 一次性放置开场区/DFC/附属部门
+#   缺键不猜默认坐标、不自动改世界；原点由总工指定后启用。
+#   zz.facility.origin = 0, 64, 0
+#
 # 终端 tick 步长（沿用冻结线口径，数值不变）：
 zz.session.tick.seconds = 0.05
 

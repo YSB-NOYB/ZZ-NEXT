@@ -16,11 +16,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-
 /**
  * ZzTerminalBlock — 终端方块（右键开界面的"电脑"）。
+ *
+ * <p>双端注册（设施地形由服务端放置，方块必须在服务端注册表里存在）；
+ * 右键界面只在客户端侧开屏，服务端分支只消费交互。
  *
  * <p>职责边界：方块只是"入口"。右键 → 开 {@link TerminalScreen}（客户端
  * 直接开屏，单机会话口径——无网络包；会话在 {@link TerminalRuntime}，
@@ -32,7 +32,6 @@ import net.neoforged.api.distmarker.OnlyIn;
  *
  * <p>THIN ON PURPOSE：界面与开场动画在 client 包其余类，本类不画任何东西。
  */
-@OnlyIn(Dist.CLIENT)
 public class ZzTerminalBlock extends Block {
 
     public ZzTerminalBlock(Properties properties) {

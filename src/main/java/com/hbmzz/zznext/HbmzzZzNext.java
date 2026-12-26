@@ -6,23 +6,31 @@ package com.hbmzz.zznext;
 
 import com.hbmzz.zzcorenext.config.ConfigSource;
 import com.hbmzz.zznext.client.ZzClient;
+import com.hbmzz.zznext.client.ZzTerminalRegistry;
 import com.hbmzz.zznext.config.ZZConfigKeys;
 import com.hbmzz.zznext.config.ZZConfigLoaders;
 import com.hbmzz.zznext.config.ZZConfigSource;
+import com.hbmzz.zznext.facility.FacilityPlacer;
 import com.hbmzz.zznext.kernel.CommandPort;
 import com.hbmzz.zznext.kernel.SessionEventFan;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 /**
  * HbmzzZzNext — NeoForge 入口（26.3 移植的接线步壳）。
@@ -81,10 +89,60 @@ public class HbmzzZzNext {
         // 客户端启动接线用；缺了不硬失败（纯转接层仍可跑），终端界面等接线步补。
         sessionConfig = loadSessionConfig(cfg);
 
-        // 客户端：终端内容注册 + 会话运行时 + tick 驱动（构造期即可——注册走
-        // modBus，不依赖客户端资源）。dist 判断用加载器环境事实，不猜。
+        // 双端：终端方块/物品/BE 注册（服务端设施地形放置需要这些注册项存在）。
+        ZzTerminalRegistry.register(modBus);
+
+        // 服务端：核心区设施地形一次性放置（原点来自配置，缺键则不自动放置，
+        // 不猜默认坐标）。位置在首次 ServerTickEvent.Post 落地，此时注册表已就绪。
+        NeoForge.EVENT_BUS.register(new FacilityDriver(cfg));
+
+        // 客户端：会话运行时 + tick 驱动（构造期即可，不依赖客户端资源）。
+        // dist 判断用加载器环境事实，不猜。
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             ZzClient.setup(modBus, container, cfg, sessionConfig);
+        }
+    }
+
+    /** 核心区设施放置配置键（{@code zz.facility.origin = x, y, z}）。 */
+    public static final String FACILITY_ORIGIN_KEY = "zz.facility.origin";
+
+    /** 服务端一次性放置驱动：配置有原点才放，缺键不猜默认。 */
+    private static final class FacilityDriver {
+        private final BlockPos origin;
+        private boolean placed;
+
+        FacilityDriver(ZZConfigSource cfg) {
+            this.origin = cfg.has(FACILITY_ORIGIN_KEY)
+                    ? parseOrigin(cfg.require(FACILITY_ORIGIN_KEY))
+                    : null;
+        }
+
+        @SubscribeEvent
+        public void onServerTick(ServerTickEvent.Post event) {
+            if (placed || origin == null) {
+                return;
+            }
+            Level level = event.getServer().overworld();
+            if (level == null || level.isClientSide()) {
+                return;
+            }
+            placed = true;
+            FacilityPlacer.placeCore(level, origin);
+        }
+
+        private static BlockPos parseOrigin(List<String> values) {
+            if (values.size() != 3) {
+                throw new IllegalStateException("ZZ-NEXT: " + FACILITY_ORIGIN_KEY
+                        + " must be x,y,z (3 integers), got " + values);
+            }
+            try {
+                return new BlockPos(Integer.parseInt(values.get(0).trim()),
+                        Integer.parseInt(values.get(1).trim()),
+                        Integer.parseInt(values.get(2).trim()));
+            } catch (NumberFormatException e) {
+                throw new IllegalStateException("ZZ-NEXT: " + FACILITY_ORIGIN_KEY
+                        + " must be x,y,z (3 integers), got " + values, e);
+            }
         }
     }
 

@@ -8,8 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 /**
  * ZzTerminalBlockEntity — 终端方块实体（占位）。
@@ -23,7 +21,6 @@ import net.neoforged.api.distmarker.OnlyIn;
  *
  * <p>THIN ON PURPOSE：界面绑定在方块/useWithoutItem 路径，本类不参与。
  */
-@OnlyIn(Dist.CLIENT)
 public class ZzTerminalBlockEntity extends BlockEntity {
 
     public ZzTerminalBlockEntity(BlockEntityType<?> type, BlockPos worldPosition,

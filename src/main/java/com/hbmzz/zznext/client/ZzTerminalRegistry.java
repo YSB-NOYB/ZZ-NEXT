@@ -22,9 +22,8 @@ import java.util.Set;
  * 入口 modBus 一次性注册。终端只有一个方块（zz_terminal）+ 它的物品 +
  * 一个方块实体类型（占位，见 {@link ZzTerminalBlockEntity}）。
  *
- * <p>方块是客户端的（@OnlyIn(Dist.CLIENT)），但注册走 modBus（无 dist
- * 参数）——26.3 的 NeoForge 注册在 mod 总线，加载器自动处理客户端/服务端
- * 侧的可见性，与 1.12.2 的 ClientRegistration 不同。
+ * <p>注册走 modBus 且双端执行（入口构造期）——服务端设施地形放置需要
+ * {@code hbmzz_zz:zz_terminal} 在注册表里存在；界面打开仍限客户端侧。
  */
 public final class ZzTerminalRegistry {
 

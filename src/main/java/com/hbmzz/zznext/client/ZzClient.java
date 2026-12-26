@@ -19,12 +19,14 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * ZzClient — 客户端接线：注册终端内容 + 会话运行时 + 每 tick 推进。
  *
  * <p>职责边界：本类是"26.3 侧的接线壳"——mod 入口（HbmzzZzNext）在客户端
- * 侧调用 {@link #setup}，完成三件事：
+ * 侧调用 {@link #setup}，完成两件事：
  * <ol>
- *   <li>注册终端方块/物品/方块实体（ZzTerminalRegistry）；</li>
  *   <li>接线会话运行时（TerminalRuntime：占位内核 → 会话 → 镜像）；</li>
  *   <li>挂 ServerTickEvent 每 tick 推会话一步（tick 间隔口径归配置）。</li>
  * </ol>
+ *
+ * <p>方块/物品/方块实体注册在入口双端完成（{@link ZzTerminalRegistry}），
+ * 不放在本类——服务端设施地形放置需要这些注册项存在。
  *
  * <p>THIN ON PURPOSE：会话状态在 zz-core，本类不复制；开场动画逻辑在
  * OpeningLayer/OpeningOverlay，本类不画；界面在 TerminalScreen，本类不开
@@ -50,8 +52,6 @@ public final class ZzClient {
             HbmzzZzNext.LOGGER.warn("ZZ-NEXT client already wired; ignoring duplicate setup.");
             return;
         }
-        ZzTerminalRegistry.register(modBus);
-
         double tickStep = tickStepSeconds(zzConfig);
         runtime = TerminalRuntime.attach(
                 new ZzTerminalKernel(), zzcoreConfig,
